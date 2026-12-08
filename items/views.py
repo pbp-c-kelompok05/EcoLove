@@ -169,47 +169,93 @@ def dislike_item_ajax(request, id):
     )
 
 #karen
-@login_required(login_url='/login/')
+@csrf_exempt
 def add_item(request):
     if request.method == 'POST':
-        form = ItemForm(request.POST, request.FILES) 
-        
+        if request.content_type == 'application/json':
+            if not request.user.is_authenticated:
+                return JsonResponse({"status": "error", "message": "User belum login."}, status=401)
+            try:
+                data = json.loads(request.body)
+                item = Item.objects.create(
+                    user=request.user,
+                    name=data.get("name"),
+                    price=int(data.get("price", 0)),
+                    description=data.get("description", ""),
+                    category=data.get("category", "Others"),
+                    image=data.get("image") or None,
+                )
+                return JsonResponse({"status": "success", "id": str(item.id)}, status=201)
+            except Exception as e:
+                return JsonResponse({"status": "error", "message": str(e)}, status=400)
+
+        if not request.user.is_authenticated:
+            return redirect('/login/')
+        form = ItemForm(request.POST, request.FILES)
         if form.is_valid():
             item = form.save(commit=False)
             item.user = request.user
             item.save()
-            messages.success(request, f"Item succesfully added!")
+            messages.success(request, "Item succesfully added!")
             return redirect('items:my_marketplace')
     else:
+        if not request.user.is_authenticated:
+            return redirect('/login/')
         form = ItemForm()
-        
+
     return render(request, 'item_form.html', {'form': form})
 
+
 #karen
-@login_required(login_url='/login/')
+@csrf_exempt
 def edit_item(request, id):
+    if request.method == 'POST' and request.content_type == 'application/json':
+        if not request.user.is_authenticated:
+            return JsonResponse({"status": "error", "message": "User belum login."}, status=401)
+        item = get_object_or_404(Item, id=id, user=request.user)
+        try:
+            data = json.loads(request.body)
+            item.name = data.get("name", item.name)
+            item.price = int(data.get("price", item.price))
+            item.description = data.get("description", item.description)
+            item.category = data.get("category", item.category)
+            if "image" in data:
+                item.image = data.get("image") or None
+            item.save()
+            return JsonResponse({"status": "success", "id": str(item.id)}, status=200)
+        except Exception as e:
+            return JsonResponse({"status": "error", "message": str(e)}, status=400)
+
+    if not request.user.is_authenticated:
+        return redirect('/login/')
     item = get_object_or_404(Item, id=id, user=request.user)
-    
     if request.method == 'POST':
         form = ItemForm(request.POST, request.FILES, instance=item)
         if form.is_valid():
             form.save()
-            messages.success(request, f"Item successfully updated!")
+            messages.success(request, "Item successfully updated!")
             return redirect('items:my_marketplace')
     else:
         form = ItemForm(instance=item)
-    
+
     return render(request, 'item_form.html', {'form': form, 'item': item})
 
+
 #karen
-@login_required(login_url='/login/')
+@csrf_exempt
 def delete_item(request, id):
+    if not request.user.is_authenticated:
+        if request.content_type == 'application/json' or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({"status": "error", "message": "User belum login."}, status=401)
+        return redirect('/login/')
+
     item = get_object_or_404(Item, id=id, user=request.user)
-    
     if request.method == 'POST':
         item.delete()
+        if request.content_type == 'application/json' or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({"status": "success"}, status=200)
         return redirect('items:my_marketplace')
-  
+
     return redirect('items:show_marketplace')
 
 @login_required(login_url='/login/')
