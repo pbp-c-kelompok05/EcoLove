@@ -13,7 +13,7 @@ urlpatterns = [
     path('events/', include('events.urls')),
     path('marketplace/', include('items.urls')),
     path('payments/', include('payments.urls')),
-    path('reviews/', include('reviews.urls')),
+    path('reviews/', include('reviews.api_urls')),
     path('api/v1/', include('events.api_urls')),
     path('api/v1/users/', include('users.api_urls')),
     path('api-auth/', include('rest_framework.urls')),

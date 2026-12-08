@@ -51,12 +51,24 @@ Perbandingan:
 
 
 Daftar Modul & PIC:
-    Auth-Profile-User = 
+    Auth-Profile-User = Qanita Syafika (2506551996)
     Event+Education = David Mesakh (2506604503)
     Item = 
     Review = Sayyid Aqil Kusuma (2506596331)
     Transaction+Payment = Maurilla Maharani Nur Abdul (2506588374)
 
+## Modul Auth-Profile-User
+
+PIC: **Qanita Syafika (2506551996)**. 
+
+- Halaman: Landing Page (/), Register, Login, Logout, dan My Account/Profile (/profile/).
+- Autentikasi & Akun: Pendaftaran pengguna baru dengan validasi keunikan username dan kekuatan password. 
+- Landing Page (Home): Desain landing page, tipografi judul dan menyetarakan html antara page yang ada.
+- Profile Layout: Struktur 2-kolom responsif yang memisahkan navigasi sidebar akun dengan panel konten utama (detail user, riwayat aktivitas, dan form alamat).
+- Keamanan & Validasi: Dilengkapi proteksi CSRF pada seluruh form submission, escaping karakter untuk mencegah celah XSS, validasi server-side pada otentikasi session, dan pembatasan hak akses halaman internal melalui dekorator @login_required.
+- Tampilan & Responsive: Menggunakan variabel sistem warna EcoLove, mempertahankan font konstan (Plus Jakarta Sans), serta layout responsif untuk tampilan desktop, tablet, dan mobile.
+- Desain & Implementasi Navbar Global: Merancang dan menerapkan navbar fixed/floating seragam di seluruh halaman melalui base.html.
+- Fitur Modal Interaktif & Validasi JS di Halaman Profile: Menambahkan Modal Pop-up untuk form "Add New Address" pada halaman Profile. Mengimplementasikan skrip JavaScript untuk interaktivitas modal serta validasi otomatis input nomor telepon (format standar +62).
 
 ## Modul Event + Education
 
