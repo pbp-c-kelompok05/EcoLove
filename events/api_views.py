@@ -3,13 +3,13 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.authentication import SessionAuthentication
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
     permission_classes,
 )
-from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 
 from events.models import Education, Event, EventComment, EventRegistration
@@ -42,7 +42,7 @@ def _detail_response(request, instance, serializer_class):
 
 
 @api_view(["GET", "HEAD", "POST"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([IsSuperuserOrReadOnly])
 def event_list(request):
     """List or search events, or create a new event (superuser only)."""
@@ -81,7 +81,7 @@ def event_list(request):
 
 
 @api_view(["GET", "HEAD", "PUT", "PATCH", "DELETE"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([IsSuperuserOrReadOnly])
 def event_detail(request, event_id):
     """Retrieve, update, or delete a single event."""
@@ -93,7 +93,7 @@ def event_detail(request, event_id):
 
 
 @api_view(["POST"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def event_participate(request, event_id):
     """Toggle authenticated user's registration for an upcoming event."""
@@ -115,7 +115,7 @@ def event_participate(request, event_id):
 
 
 @api_view(["GET", "HEAD", "POST"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([IsAuthenticatedOrReadOnly])
 def event_comment_list(request, event_id):
     """List comments for an event, or post a new comment (authenticated users)."""
@@ -136,7 +136,7 @@ def event_comment_list(request, event_id):
 
 
 @api_view(["DELETE"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def event_comment_detail(request, comment_id):
     """Delete a comment (comment author or superuser only)."""
@@ -151,7 +151,7 @@ def event_comment_detail(request, comment_id):
 
 
 @api_view(["GET", "HEAD", "POST"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([IsSuperuserOrReadOnly])
 def education_list(request):
     """List or search education articles, or create a new article (superuser only)."""
@@ -182,7 +182,7 @@ def education_list(request):
 
 
 @api_view(["GET", "HEAD", "PUT", "PATCH", "DELETE"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([IsSuperuserOrReadOnly])
 def education_detail(request, education_id):
     """Retrieve, update, or delete a single education article."""
@@ -191,3 +191,21 @@ def education_detail(request, education_id):
         pk=education_id,
     )
     return _detail_response(request, article, EducationSerializer)
+
+
+@api_view(["GET"])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
+@permission_classes([AllowAny])
+def event_auth_status(request):
+    """Return current user's authentication and event/education management role."""
+    user = request.user
+    is_auth = bool(user and user.is_authenticated)
+    is_super = bool(is_auth and user.is_superuser)
+    return Response(
+        {
+            "authenticated": is_auth,
+            "username": user.username if is_auth else "",
+            "is_superuser": is_super,
+            "can_manage": is_super,
+        }
+    )
