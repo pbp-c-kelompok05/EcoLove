@@ -27,3 +27,7 @@ education_images/
 htmlcov/
 coverage.xml
 .coverage
+
+# macOS metadata
+.DS_Store
+._*
