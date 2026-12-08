@@ -46,6 +46,10 @@ def create_payment(request, id):
     if item.user == request.user:
         return JsonResponse({"message": "You cannot buy your own item."}, status=403)
 
+    if item.is_sold:
+        return JsonResponse({
+            "message": "This item has already been sold."}, status=409)
+
     existing = Order.objects.filter(
         item=item, buyer=request.user, status='PENDING'
     ).exclude(snap_token='').first()
@@ -72,9 +76,16 @@ def create_payment(request, id):
         order.save()
         return JsonResponse({"message": "Failed to create payment."}, status=502)
 
-    order.snap_token = resp.json()['token']
+    data = resp.json()
+
+    order.snap_token = data['token']
+    order.redirect_url = data.get('redirect_url') or ''
     order.save()
-    return JsonResponse({"token": order.snap_token, "order_id": str(order.id)})
+
+    return JsonResponse({
+        "token": order.snap_token,
+        "order_id": str(order.id)
+    })
 
 @csrf_exempt
 @require_POST
