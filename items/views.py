@@ -171,20 +171,36 @@ def dislike_item_ajax(request, id):
 #karen
 @csrf_exempt
 def add_item(request):
+    is_flutter = (
+        request.content_type == 'application/json'
+        or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    )
+
     if request.method == 'POST':
-        if request.content_type == 'application/json':
+        if is_flutter:
             if not request.user.is_authenticated:
                 return JsonResponse({"status": "error", "message": "User belum login."}, status=401)
             try:
-                data = json.loads(request.body)
-                item = Item.objects.create(
-                    user=request.user,
-                    name=data.get("name"),
-                    price=int(data.get("price", 0)),
-                    description=data.get("description", ""),
-                    category=data.get("category", "Others"),
-                    image=data.get("image") or None,
-                )
+                if request.content_type == 'application/json':
+                    data = json.loads(request.body)
+                    item = Item.objects.create(
+                        user=request.user,
+                        name=data.get("name"),
+                        price=int(data.get("price", 0)),
+                        description=data.get("description", ""),
+                        category=data.get("category", "Others"),
+                        image=data.get("image") or None,
+                    )
+                else:
+                    # Multipart upload dari Flutter (Choose File)
+                    item = Item.objects.create(
+                        user=request.user,
+                        name=request.POST.get("name"),
+                        price=int(request.POST.get("price", 0)),
+                        description=request.POST.get("description", ""),
+                        category=request.POST.get("category", "Others"),
+                        image=request.FILES.get("image"),
+                    )
                 return JsonResponse({"status": "success", "id": str(item.id)}, status=201)
             except Exception as e:
                 return JsonResponse({"status": "error", "message": str(e)}, status=400)
@@ -209,18 +225,40 @@ def add_item(request):
 #karen
 @csrf_exempt
 def edit_item(request, id):
-    if request.method == 'POST' and request.content_type == 'application/json':
+    is_flutter = (
+        request.content_type == 'application/json'
+        or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    )
+
+    if request.method == 'POST' and is_flutter:
         if not request.user.is_authenticated:
             return JsonResponse({"status": "error", "message": "User belum login."}, status=401)
         item = get_object_or_404(Item, id=id, user=request.user)
         try:
-            data = json.loads(request.body)
-            item.name = data.get("name", item.name)
-            item.price = int(data.get("price", item.price))
-            item.description = data.get("description", item.description)
-            item.category = data.get("category", item.category)
-            if "image" in data:
-                item.image = data.get("image") or None
+            if request.content_type == 'application/json':
+                data = json.loads(request.body)
+                item.name = data.get("name", item.name)
+                item.price = int(data.get("price", item.price))
+                item.description = data.get("description", item.description)
+                item.category = data.get("category", item.category)
+                if "image" in data:
+                    item.image = data.get("image") or None
+            else:
+                # Multipart upload / delete image dari Flutter
+                item.name = request.POST.get("name", item.name)
+                item.price = int(request.POST.get("price", item.price))
+                item.description = request.POST.get("description", item.description)
+                item.category = request.POST.get("category", item.category)
+
+                if request.POST.get("delete_image") == "true":
+                    if item.image:
+                        item.image.delete(save=False)
+                    item.image = None
+                elif "image" in request.FILES:
+                    if item.image:
+                        item.image.delete(save=False)
+                    item.image = request.FILES["image"]
+
             item.save()
             return JsonResponse({"status": "success", "id": str(item.id)}, status=200)
         except Exception as e:
@@ -239,7 +277,6 @@ def edit_item(request, id):
         form = ItemForm(instance=item)
 
     return render(request, 'item_form.html', {'form': form, 'item': item})
-
 
 #karen
 @csrf_exempt
