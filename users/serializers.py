@@ -70,8 +70,10 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'email',
             'first_name',
             'last_name',
+            'is_superuser',
+            'is_staff',
         ]
-        read_only_fields = ['id', 'username']
+        read_only_fields = ['id', 'username', 'is_superuser', 'is_staff']
 
 
 class AddressSerializer(serializers.ModelSerializer):
