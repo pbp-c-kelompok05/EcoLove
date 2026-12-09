@@ -10,7 +10,9 @@ from django.db.models import Exists, OuterRef
 from django.conf import settings
 
 #REST IMPORTS
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
+from rest_framework.authtoken.models import Token
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework import status
@@ -21,6 +23,19 @@ from .serializers import ItemSerializer
 from .models import Item
 from .forms import ItemForm
 from payments.models import Order
+
+
+def _resolve_user(request):
+    if request.user and request.user.is_authenticated:
+        return request.user
+    auth_header = request.headers.get('Authorization', '')
+    if auth_header.startswith('Token '):
+        key = auth_header[6:].strip()
+        if key:
+            token = Token.objects.select_related('user').filter(key=key).first()
+            if token and token.user.is_active:
+                return token.user
+    return None
 
 #marketplace umum (karen)
 def show_marketplace(request):
@@ -67,7 +82,8 @@ def like_item(request, id):
 @csrf_exempt
 @require_POST
 def like_item_ajax(request, id):
-    if not request.user.is_authenticated:
+    user = _resolve_user(request)
+    if not user:
         return JsonResponse(
             {"message": "Only logged-in users allowed to give likes."},
             status=403,
@@ -75,28 +91,28 @@ def like_item_ajax(request, id):
 
     item = get_object_or_404(Item, id=id)
 
-    if request.user == item.user:
+    if user == item.user:
         return JsonResponse(
             {"message": "Cannot give likes to owned items."},
             status=403,
         )
         
-    if request.user in item.disliked_by.all():
-        item.disliked_by.remove(request.user)
+    if user in item.disliked_by.all():
+        item.disliked_by.remove(user)
         
     liked_users = item.liked_by.all()
-    is_liked = request.user in liked_users
+    is_liked = user in liked_users
     if is_liked:
-        item.liked_by.remove(request.user)
-        message = "Sucessfully removed like from item."
+        item.liked_by.remove(user)
+        message = "Successfully removed like from item."
     else:
-        item.liked_by.add(request.user)
-        message = "Sucessfully gave like to item."
+        item.liked_by.add(user)
+        message = "Successfully gave like to item."
 
     liked_users = item.liked_by.all()
-    is_liked = request.user in liked_users
+    is_liked = user in liked_users
     disliked_users = item.disliked_by.all()
-    is_disliked = request.user in disliked_users
+    is_disliked = user in disliked_users
 
     return JsonResponse(
         {
@@ -126,7 +142,8 @@ def dislike_item(request, id):
 @csrf_exempt
 @require_POST
 def dislike_item_ajax(request, id):
-    if not request.user.is_authenticated:
+    user = _resolve_user(request)
+    if not user:
         return JsonResponse(
             {"message": "Only logged-in users allowed to give dislikes."},
             status=403,
@@ -134,28 +151,28 @@ def dislike_item_ajax(request, id):
 
     item = get_object_or_404(Item, id=id)
 
-    if request.user == item.user:
+    if user == item.user:
         return JsonResponse(
             {"message": "Cannot give dislikes to owned items."},
             status=403,
         )
         
-    if request.user in item.liked_by.all():
-        item.liked_by.remove(request.user)
+    if user in item.liked_by.all():
+        item.liked_by.remove(user)
         
     disliked_users = item.disliked_by.all()
-    is_disliked = request.user in disliked_users
+    is_disliked = user in disliked_users
     if is_disliked:
-        item.disliked_by.remove(request.user)
-        message = "Sucessfully removed dislike from item."
+        item.disliked_by.remove(user)
+        message = "Successfully removed dislike from item."
     else:
-        item.disliked_by.add(request.user)
-        message = "Sucessfully gave dislike to item."
+        item.disliked_by.add(user)
+        message = "Successfully gave dislike to item."
 
     liked_users = item.liked_by.all()
-    is_liked = request.user in liked_users
+    is_liked = user in liked_users
     disliked_users = item.disliked_by.all()
-    is_disliked = request.user in disliked_users
+    is_disliked = user in disliked_users
 
     return JsonResponse(
         {
@@ -174,17 +191,19 @@ def add_item(request):
     is_flutter = (
         request.content_type == 'application/json'
         or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        or request.headers.get('Authorization', '').startswith('Token ')
     )
 
     if request.method == 'POST':
         if is_flutter:
-            if not request.user.is_authenticated:
+            user = _resolve_user(request)
+            if not user:
                 return JsonResponse({"status": "error", "message": "User belum login."}, status=401)
             try:
                 if request.content_type == 'application/json':
                     data = json.loads(request.body)
                     item = Item.objects.create(
-                        user=request.user,
+                        user=user,
                         name=data.get("name"),
                         price=int(data.get("price", 0)),
                         description=data.get("description", ""),
@@ -194,7 +213,7 @@ def add_item(request):
                 else:
                     # Multipart upload dari Flutter (Choose File)
                     item = Item.objects.create(
-                        user=request.user,
+                        user=user,
                         name=request.POST.get("name"),
                         price=int(request.POST.get("price", 0)),
                         description=request.POST.get("description", ""),
@@ -228,12 +247,14 @@ def edit_item(request, id):
     is_flutter = (
         request.content_type == 'application/json'
         or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        or request.headers.get('Authorization', '').startswith('Token ')
     )
 
     if request.method == 'POST' and is_flutter:
-        if not request.user.is_authenticated:
+        user = _resolve_user(request)
+        if not user:
             return JsonResponse({"status": "error", "message": "User belum login."}, status=401)
-        item = get_object_or_404(Item, id=id, user=request.user)
+        item = get_object_or_404(Item, id=id, user=user)
         try:
             if request.content_type == 'application/json':
                 data = json.loads(request.body)
@@ -281,29 +302,39 @@ def edit_item(request, id):
 #karen
 @csrf_exempt
 def delete_item(request, id):
-    if not request.user.is_authenticated:
-        if request.content_type == 'application/json' or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+    is_flutter = (
+        request.content_type == 'application/json'
+        or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        or request.headers.get('Authorization', '').startswith('Token ')
+    )
+    user = _resolve_user(request)
+    if not user:
+        if is_flutter:
             return JsonResponse({"status": "error", "message": "User belum login."}, status=401)
         return redirect('/login/')
 
-    item = get_object_or_404(Item, id=id, user=request.user)
+    item = get_object_or_404(Item, id=id, user=user)
     if request.method == 'POST':
         item.delete()
-        if request.content_type == 'application/json' or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        if is_flutter:
             return JsonResponse({"status": "success"}, status=200)
         return redirect('items:my_marketplace')
 
     return redirect('items:show_marketplace')
 
-@login_required(login_url='/login/')
+@csrf_exempt
 @require_POST
 def delete_item_ajax(request, id):
+    user = _resolve_user(request)
+    if not user:
+        return JsonResponse({"message": "User belum login."}, status=401)
+
     item = Item.objects.filter(id=id).first()
     
     if not item:
         return JsonResponse({"message": "Item already deleted or not found."}, status=404)
         
-    if item.user != request.user:
+    if item.user != user:
         return JsonResponse({"message": "You don't have permission to delete this item."}, status=403)
 
     item.delete()
@@ -351,15 +382,27 @@ def get_items_json(request):
 #DRF-based
 
 @api_view(['GET'])
+@authentication_classes([TokenAuthentication, SessionAuthentication])
 @permission_classes([AllowAny])
 def item_list_drf(request):
-    items = Item.objects.exclude(order__status='PAID').order_by('-id')
-    serializer = ItemSerializer(items, many=True)
+    items = (
+        Item.objects.select_related('user')
+        .prefetch_related('liked_by', 'disliked_by')
+        .exclude(order__status='PAID')
+        .order_by('-id')
+    )
+    serializer = ItemSerializer(items, many=True, context={'request': request})
     return Response(serializer.data)
 
 @api_view(['GET'])
+@authentication_classes([TokenAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def my_items_drf(request):
-    items = Item.objects.filter(user=request.user).order_by('-id')
-    serializer = ItemSerializer(items, many=True)
+    items = (
+        Item.objects.select_related('user')
+        .prefetch_related('liked_by', 'disliked_by')
+        .filter(user=request.user)
+        .order_by('-id')
+    )
+    serializer = ItemSerializer(items, many=True, context={'request': request})
     return Response(serializer.data)
