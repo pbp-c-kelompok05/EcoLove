@@ -18,6 +18,7 @@ class Order(models.Model):
     amount = models.IntegerField()
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='PENDING')
     snap_token = models.CharField(max_length=255, blank=True)
+    redirect_url = models.URLField(max_length=500, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     shipping_address = models.TextField(blank=True, default='')
     note = models.CharField(max_length=255, blank=True, default='')

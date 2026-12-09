@@ -17,6 +17,7 @@ urlpatterns = [
     path('api/v1/', include('events.api_urls')),
     path('api/v1/users/', include('users.api_urls')),
     path('api-auth/', include('rest_framework.urls')),
+    path('api/v1/payments/', include('payments.api_urls')),
 ]
 
 # This block is required to serve images locally
