@@ -68,7 +68,7 @@ class ReviewSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if request is None or not request.user.is_authenticated:
             return False
-        return request.user.is_staff or request.user == obj.user
+        return request.user.is_superuser or request.user == obj.user
 
     def get_is_owner(self, obj):
         request = self.context.get("request")

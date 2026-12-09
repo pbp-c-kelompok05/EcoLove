@@ -39,7 +39,7 @@ def review_list(request, item_id):
     data["user"] = request.user.pk
     data["item"] = item.pk
     serializer = ReviewSerializer(data=data, context={"request": request})
-    serializer.is_valid()
+    serializer.is_valid(raise_exception=True)
     serializer.save()
     return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -54,9 +54,26 @@ def review_detail(request, review_id):
         serializer = ReviewSerializer(review, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    if not request.user.is_authenticated:
+        return Response(
+            {"detail": "Authentication credentials were not provided."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
     if request.method == "DELETE":
+        if review.user != request.user and not request.user.is_superuser:
+            return Response(
+                {"detail": "You do not have permission to perform this action."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         review.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    if review.user != request.user:
+        return Response(
+            {"detail": "You do not have permission to perform this action."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
 
     serializer = ReviewSerializer(
         review, data=request.data, partial=request.method == "PATCH",
