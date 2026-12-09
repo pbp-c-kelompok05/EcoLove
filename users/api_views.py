@@ -153,6 +153,34 @@ def address_list_api(request):
         status=status.HTTP_400_BAD_REQUEST
     )
 
+# ADDRESS SET PRIMARY
+@api_view(['POST'])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+def address_set_primary_api(request, address_id):
+
+    try:
+        address = Address.objects.get(
+            id=address_id,
+            user=request.user
+        )
+    except Address.DoesNotExist:
+        return Response({
+            'message': 'Address not found.'
+        }, status=status.HTTP_404_NOT_FOUND)
+
+    Address.objects.filter(
+        user=request.user,
+        is_primary=True
+    ).update(is_primary=False)
+
+    address.is_primary = True
+    address.save(update_fields=['is_primary'])
+
+    return Response({
+        'message': 'Primary address updated successfully!',
+    }, status=status.HTTP_200_OK)
+
 
 # ADDRESS DELETE
 @api_view(['DELETE'])

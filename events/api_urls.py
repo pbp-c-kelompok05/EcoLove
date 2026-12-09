@@ -5,6 +5,7 @@ from events import api_views
 app_name = "api"
 
 urlpatterns = [
+    path("events/me/", api_views.event_auth_status, name="event-auth-status"),
     path("events/", api_views.event_list, name="event-list"),
     path("events/<uuid:event_id>/", api_views.event_detail, name="event-detail"),
     path(

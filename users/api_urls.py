@@ -1,7 +1,7 @@
 
 from django.urls import path
 
-from . import api_views
+from .import api_views
 
 app_name = 'users_api'
 
@@ -20,5 +20,10 @@ urlpatterns = [
         'addresses/<int:address_id>/',
         api_views.address_delete_api,
         name='address-delete'
+    ),
+        path(
+        'addresses/<int:address_id>/set-primary/',
+        api_views.address_set_primary_api,
+        name='address-set-primary'
     ),
 ]

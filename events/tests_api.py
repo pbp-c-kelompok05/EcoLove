@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient, APITestCase
 
 from events.models import Education, Event, EventComment
@@ -492,3 +493,39 @@ class EventCommentAPITest(APITestCase):
             status.HTTP_204_NO_CONTENT,
         )
         self.assertFalse(EventComment.objects.filter(pk=self.comment.id).exists())
+
+    def test_token_auth_status_and_superuser_write(self):
+        me_url = reverse("api:event-auth-status")
+        guest_resp = self.client.get(me_url)
+        self.assertEqual(guest_resp.status_code, status.HTTP_200_OK)
+        self.assertFalse(guest_resp.data["authenticated"])
+        self.assertFalse(guest_resp.data["can_manage"])
+
+        visitor_token = Token.objects.create(user=self.visitor)
+        visitor_resp = self.client.get(
+            me_url, HTTP_AUTHORIZATION=f"Token {visitor_token.key}"
+        )
+        self.assertEqual(visitor_resp.status_code, status.HTTP_200_OK)
+        self.assertTrue(visitor_resp.data["authenticated"])
+        self.assertFalse(visitor_resp.data["can_manage"])
+
+        owner_token = Token.objects.create(user=self.owner)
+        owner_resp = self.client.get(
+            me_url, HTTP_AUTHORIZATION=f"Token {owner_token.key}"
+        )
+        self.assertEqual(owner_resp.status_code, status.HTTP_200_OK)
+        self.assertTrue(owner_resp.data["authenticated"])
+        self.assertTrue(owner_resp.data["can_manage"])
+
+        create_resp = self.client.post(
+            reverse("api:education-list"),
+            {
+                "title": "Artikel Token Auth",
+                "category": "reuse",
+                "summary": "Ringkasan uji token auth.",
+                "body": "Isi artikel uji token auth.",
+            },
+            format="json",
+            HTTP_AUTHORIZATION=f"Token {owner_token.key}",
+        )
+        self.assertEqual(create_resp.status_code, status.HTTP_201_CREATED)
