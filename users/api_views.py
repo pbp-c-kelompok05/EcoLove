@@ -1,5 +1,5 @@
 
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, login
 from django.contrib.auth.models import User
 
 from rest_framework import status
@@ -62,7 +62,8 @@ def login_api(request):
         }, status=status.HTTP_401_UNAUTHORIZED)
 
     token, created = Token.objects.get_or_create(user=user)
-
+    login(request, user)
+    
     return Response({
         'message': 'Login successful.',
         'token': token.key,
