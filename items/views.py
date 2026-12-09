@@ -64,7 +64,7 @@ def like_item(request, id):
         
     return redirect('items:show_marketplace')
 
-@requires_csrf_token
+@csrf_exempt
 @require_POST
 def like_item_ajax(request, id):
     if not request.user.is_authenticated:
@@ -123,7 +123,7 @@ def dislike_item(request, id):
         
     return redirect('items:show_marketplace')
 
-@requires_csrf_token
+@csrf_exempt
 @require_POST
 def dislike_item_ajax(request, id):
     if not request.user.is_authenticated:
