@@ -1,6 +1,6 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.authentication import SessionAuthentication
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.decorators import (
     api_view, authentication_classes, permission_classes,
 )
@@ -16,7 +16,7 @@ from items.models import Item
 
 
 @api_view(["GET", "HEAD", "POST"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([WriteReviewPermission])
 def review_list(request, item_id):
     item = get_object_or_404(Item, id=item_id)
@@ -44,7 +44,7 @@ def review_list(request, item_id):
     return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 @api_view(["GET", "HEAD", "PUT", "PATCH", "DELETE"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([WriteReviewPermission])
 def review_detail(request, review_id):
     review = get_object_or_404(
@@ -67,7 +67,7 @@ def review_detail(request, review_id):
     return Response(serializer.data)
 
 @api_view(["POST"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication,TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def review_like(request, review_id):
     review = get_object_or_404(Review, pk=review_id)
@@ -80,7 +80,7 @@ def review_like(request, review_id):
     return Response(serializer.data)
 
 @api_view(["POST"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication,TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def review_dislike(request, review_id):
     review = get_object_or_404(Review, pk=review_id)
