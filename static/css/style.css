@@ -639,6 +639,8 @@ footer, .footer {
     color: #FAF7F0;
     text-align: center;
     font-size: 14px;
+} 
+
 /* ==========================================
    7. GLOBAL FOOTER & RESPONSIVE MEDIA QUERIES
    ========================================== */
@@ -1469,4 +1471,4 @@ textarea.review {
     padding: 12px;
     border: 1px solid var(--border);
     background: white;
-}}
+}
