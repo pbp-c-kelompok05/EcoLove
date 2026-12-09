@@ -1,3 +1,8 @@
+Link Video Promosi: https://drive.google.com/drive/folders/1nhBwJX4ot_65sgtIPPQmCl2xVUopkNaw?usp=sharing
+
+Link Releases: https://github.com/pbp-c-kelompok05/EcoLove-Mobile/releases
+
+
 Nama Anggota & NPM:
    - Maurilla Maharani Nur Abdul (2506588374)
    - David Mesakh (2506604503)
