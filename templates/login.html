@@ -23,9 +23,10 @@
                 <p class="form-subtitle">Continue your eco-friendly journey.</p>
             </div>
 
+
             {% if messages %}
                 {% for message in messages %}
-                    <div class="alert-error">
+                    <div class="{% if 'success' in message.tags %}alert-success{% else %}alert-error{% endif %}">
                         {{ message }}
                     </div>
                 {% endfor %}
